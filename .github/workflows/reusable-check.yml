@@ -1,0 +1,19 @@
+name: Reusable Check
+
+on:
+  workflow_call:
+
+permissions:
+  contents: read
+
+jobs:
+  reusable-check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+
+    steps:
+      - name: Check runner
+        run: |
+          echo "Reusable workflow started"
+          uname -a
+          echo "Reusable workflow completed"

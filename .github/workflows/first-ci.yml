@@ -220,3 +220,5 @@ jobs:
           echo "Matrix environment: ${{ matrix.environment }}"
           echo "Python version: ${{ matrix.python-version }}"
           python --version
+    call-reusable-check:
+        uses: ./.github/workflows/reusable-check.yml
