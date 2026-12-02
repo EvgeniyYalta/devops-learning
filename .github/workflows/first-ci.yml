@@ -110,7 +110,7 @@ jobs:
           # Проверяем успешный сценарий
           output=$(bash ci/scripts/file_check.sh test-existing.txt)
           echo "$output"
-          echo "$output" | grep -q "OK: intentional failure"
+          echo "$output" | grep -q "OK: file exists"
 
           # Проверяем сценарий отсутствующего файла
           output=$(bash ci/scripts/file_check.sh test-missing.txt)
