@@ -220,5 +220,27 @@ jobs:
           echo "Matrix environment: ${{ matrix.environment }}"
           echo "Python version: ${{ matrix.python-version }}"
           python --version
+
   call-reusable-check:
     uses: ./.github/workflows/reusable-check.yml
+    with:
+      environment: testing
+
+  verify-reusable-result:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    needs: call-reusable-check
+
+    steps:
+      - name: Verify reusable workflow result
+        env:
+          CHECK_RESULT: ${{ needs.call-reusable-check.outputs.check_result }}
+        run: |
+          echo "Reusable workflow result: $CHECK_RESULT"
+
+          if [ "$CHECK_RESULT" != "success" ]; then
+            echo "ERROR: Unexpected reusable workflow result"
+            exit 1
+          fi
+
+          echo "Reusable workflow result verified"
