@@ -244,3 +244,23 @@ jobs:
           fi
 
           echo "Reusable workflow result verified"
+
+  docker-build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+
+    permissions:
+      contents: read
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
+
+      - name: Build Docker image
+        run: |
+          docker build \
+            -t devops-backend:ci \
+            docker/day54-docker-build
+
+      - name: Inspect Docker image
+        run: docker image inspect devops-backend:ci
