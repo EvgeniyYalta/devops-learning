@@ -264,3 +264,29 @@ jobs:
 
       - name: Inspect Docker image
         run: docker image inspect devops-backend:ci
+
+      - name: Run Docker container
+        run: |
+          docker run -d \
+            --name backend-ci \
+            -p 127.0.0.1:8080:5678 \
+            devops-backend:ci \
+            -text="CI smoke test OK"
+
+      - name: HTTP smoke test
+        run: |
+          response=$(curl --fail --silent --show-error \
+            --retry 10 \
+            --retry-connrefused \
+            --retry-delay 1 \
+            --max-time 5 \
+            http://127.0.0.1:8080)
+
+          echo "Response: $response"
+          test "$response" = "CI smoke test OK"
+
+      - name: Cleanup Docker container
+        if: always()
+        run: |
+          docker logs backend-ci || true
+          docker rm -f backend-ci || true
