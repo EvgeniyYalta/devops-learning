@@ -277,4 +277,3 @@ ls -la .github/workflows/
 ветку через Pull Request.
 
 Работоспособность CI подтверждена.
-
