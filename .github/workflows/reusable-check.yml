@@ -2,6 +2,16 @@ name: Reusable Check
 
 on:
   workflow_call:
+    inputs:
+      environment:
+        description: "Target environment"
+        required: true
+        type: string
+
+    outputs:
+      check_result:
+        description: "Reusable workflow result"
+        value: ${{ jobs.reusable-check.outputs.result }}
 
 permissions:
   contents: read
@@ -11,9 +21,20 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 5
 
+    outputs:
+      result: ${{ steps.export_result.outputs.status }}
+
     steps:
       - name: Check runner
+        env:
+          TARGET_ENV: ${{ inputs.environment }}
         run: |
           echo "Reusable workflow started"
+          echo "Target environment: $TARGET_ENV"
           uname -a
           echo "Reusable workflow completed"
+
+      - name: Export result
+        id: export_result
+        run: |
+          echo "status=success" >> "$GITHUB_OUTPUT"
