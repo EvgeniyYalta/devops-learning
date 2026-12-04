@@ -290,3 +290,55 @@ jobs:
         run: |
           docker logs backend-ci || true
           docker rm -f backend-ci || true
+
+  docker-publish:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+
+    # Зависимости от существующих проверок
+    needs:
+      - validation
+      - docker-build
+      - matrix-check
+      - verify-reusable-result
+
+    # Публикация только при push в main
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+
+    # Минимально необходимые права
+    permissions:
+      contents: read
+      packages: write
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
+
+      - name: Login to GHCR
+        env:
+          GHCR_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          printf '%s' "$GHCR_TOKEN" | docker login ghcr.io \
+            -u "${{ github.actor }}" \
+            --password-stdin
+
+      - name: Build Docker image for GHCR
+        run: |
+          docker build \
+            -t ghcr.io/evgeniyyalta/devops-backend:${{ github.sha }} \
+            docker/day54-docker-build
+
+      - name: Tag Docker image
+        run: |
+          docker tag \
+            ghcr.io/evgeniyyalta/devops-backend:${{ github.sha }} \
+            ghcr.io/evgeniyyalta/devops-backend:latest
+
+      - name: Push Docker image to GHCR
+        run: |
+          docker push ghcr.io/evgeniyyalta/devops-backend:${{ github.sha }}
+          docker push ghcr.io/evgeniyyalta/devops-backend:latest
+
+      - name: Logout from GHCR
+        if: always()
+        run: docker logout ghcr.io
