@@ -301,6 +301,7 @@ jobs:
       - docker-build
       - matrix-check
       - verify-reusable-result
+      - deployment-integration
 
     # Публикация только при push в main
     if: github.event_name == 'push' && github.ref == 'refs/heads/main'
@@ -342,3 +343,37 @@ jobs:
       - name: Logout from GHCR
         if: always()
         run: docker logout ghcr.io
+
+  # Интеграционное тестирование развёртывания и отката
+  deployment-integration:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+
+    # Минимально необходимые разрешения
+    permissions:
+      contents: read
+
+    steps:
+      # Загружаем содержимое репозитория
+      - name: Checkout repository
+        uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
+
+      # Проверяем доступность Docker
+      - name: Check Docker
+        run: |
+          docker --version
+          docker info
+
+      # Проверяем синтаксис Bash-скриптов
+      - name: Validate deployment scripts
+        run: |
+          bash -n deploy/deploy.sh
+          bash -n docker/day58/healthcheck.sh
+          bash -n docker/day58/healthcheck_retry.sh
+          bash -n docker/day58/rollback.sh
+          bash -n docker/day58/test_deploy.sh
+
+      # Проверяем развёртывание, обновление и откат
+      - name: Test deployment and rollback
+        run: |
+          bash docker/day58/test_deploy.sh
