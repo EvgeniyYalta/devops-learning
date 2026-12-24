@@ -7,3 +7,6 @@
 # Локальные данные восстановления контейнера — день 58
 /docker/day58/rollback_config.json
 /docker/day58/rollback_image.txt
+
+# Day 59 local environment
+/docker/day59/.env

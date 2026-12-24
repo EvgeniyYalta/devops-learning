@@ -1,0 +1,108 @@
+# Название Compose-проекта
+name: day59-stack
+
+services:
+
+  # Backend-приложение
+  backend:
+
+    # Используем Dockerfile дня 54
+    build:
+      context: ../day54-docker-build
+
+    # Название Docker-образа
+    image: ${BACKEND_IMAGE:-devops-backend:day59}
+
+    # Переменные окружения приложения
+    environment:
+      ECHO_TEXT: "${ECHO_TEXT:-Day 59 Backend OK}"
+
+    # Политика перезапуска
+    restart: ${RESTART_POLICY:-unless-stopped}
+
+    # Проверка работоспособности Backend
+    healthcheck:
+
+      # Проверяем HTTP-ответ приложения
+      test: ["CMD", "curl", "-fsS", "--max-time", "3", "http://127.0.0.1:5678/"]
+
+      # Интервал между проверками
+      interval: 10s
+
+      # Максимальная продолжительность проверки
+      timeout: 5s
+
+      # Количество последовательных ошибок
+      retries: 3
+
+      # Льготный период запуска приложения
+      start_period: 5s
+
+    # Подключаем Backend к сети
+    networks:
+      - app-network
+
+  # Обратный прокси Nginx
+  nginx:
+
+    # Docker-образ Nginx
+    image: ${NGINX_IMAGE:-nginx:alpine}
+
+    # Публикация HTTP-порта
+    ports:
+      - "${HOST_IP:-127.0.0.1}:${HOST_PORT:-8090}:80"
+
+    # Подключаем конфигурацию и хранилище
+    volumes:
+
+      # Конфигурация только для чтения
+      - ./nginx/default.conf:/etc/nginx/conf.d/default.conf:ro
+
+      # Постоянное хранилище логов
+      - nginx-logs:/var/log/day59
+
+    # Ожидаем готовности Backend
+    depends_on:
+      backend:
+
+        # Запускаем Nginx после успешного Health Check
+        condition: service_healthy
+
+        # Перезапускаем Nginx при явном обновлении
+        # или перезапуске Backend средствами Compose
+        restart: true
+
+    # Политика перезапуска
+    restart: ${RESTART_POLICY:-unless-stopped}
+
+    # Проверяем всю цепочку Nginx — Backend
+    healthcheck:
+
+      # Выполняем HTTP-запрос через Reverse Proxy
+      test: ["CMD", "wget", "-q", "-O", "/dev/null", "-T", "3", "http://127.0.0.1/"]
+
+      # Интервал проверки
+      interval: 10s
+
+      # Максимальное время проверки
+      timeout: 5s
+
+      # Допустимое количество ошибок
+      retries: 3
+
+      # Льготный период запуска
+      start_period: 5s
+
+    # Подключаем Nginx к сети
+    networks:
+      - app-network
+
+# Сеть проекта
+networks:
+  app-network:
+    driver: bridge
+
+# Постоянное хранилище
+volumes:
+  nginx-logs:
+    driver: local
